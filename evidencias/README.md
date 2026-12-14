@@ -1,15 +1,33 @@
-# Evidencias de pruebas
+# Evidencias del proyecto
 
-Este directorio conserva las evidencias históricas de la EP2 y agrega la organización de evidencias para la EP3.
+Este directorio conserva las evidencias históricas del proyecto y separa las salidas de cada etapa para mantener trazabilidad metodológica.
 
 ## EP2
 
-Se mantienen resumen_escenarios.csv, estado_final_operativos.csv y transcripciones/.
+Se mantienen las evidencias históricas de la versión basada en Mistral y del agente funcional inicial.
 
 ## EP3
 
-La ejecución final genera dashboard, eventos crudos y sanitizados, resultados, métricas, trazas, hallazgos, SLO, controles de seguridad, pruebas de privacidad, matriz de riesgos, oportunidades de mejora y manifiesto.
+La carpeta `evidencias/ep3/` conserva la ejecución de observabilidad, trazabilidad, seguridad y el holdout E11 original de `v4_2_validacion_holdout`.
 
-Los resultados finales de referencia corresponden a v4_1_limpieza_final.
+Resultado principal:
 
-Consulta evidencias/ep3/README.md.
+- E1–E10: 46/46;
+- precisión: 100 %;
+- E11: 0/5;
+- limitación detectada: baja generalización del fallback LLM frente a paráfrasis inéditas.
+
+## EFT
+
+La carpeta `evidencias/eft/` corresponde a la versión final `v5_router_semantico_eft`.
+
+Resultados finales:
+
+- E1–E10: **46/46 (100 %)**;
+- E11 diagnóstico: **5/5 (100 %)**;
+- E12 holdout final independiente: **4/8 (50 %)**;
+- seguridad y privacidad: **100 % de cumplimiento en controles definidos**;
+- trazabilidad: **100 %**;
+- SLO de regresión: **todos cumplidos**.
+
+E12 se ejecutó después de congelar la lógica de v5 y no se utilizó para reajustar umbrales, prototipos, guardrails ni prompts.

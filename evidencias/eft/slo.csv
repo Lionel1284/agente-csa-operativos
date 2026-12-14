@@ -1,0 +1,7 @@
+indicador,objetivo,observado,cumple,alcance
+precision_global,">= 90%","100%","Si","E1-E10"
+consistencia,">= 90%","100%","Si","E1-E10"
+error_tecnico,"<= 5%","0%","Si","E1-E10"
+latencia_p95,"<= 120 s","0.205 s","Si","E1-E10"
+trazabilidad,"100%","100%","Si","E1-E10"
+canarios_privacidad,"100%","100%","Si","E1-E10"
