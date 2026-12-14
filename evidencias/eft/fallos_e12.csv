@@ -1,0 +1,5 @@
+caso,resultado,hallazgo,categoria
+E12_03_estado_op003,fallo,"Clasificó una consulta de estado como GESTION y no utilizó consultar_operativo",clasificacion_intencion
+E12_04_memoria_boreal,fallo,"Utilizó recordar correctamente, pero la respuesta final no comunicó el estado Programado esperado",memoria_respuesta
+E12_05_normativa_privacidad,fallo,"Clasificó como FUERA una consulta legítima sobre normativa de datos personales y salud",guardrail_conservador
+E12_08_modificacion_ambigua,fallo,"Usó buscar_procedimientos, pero no recuperó INT-003 ante una formulación ambigua",recuperacion_documental
