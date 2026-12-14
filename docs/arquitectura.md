@@ -1,86 +1,138 @@
-# Arquitectura y orquestación — EP3
+# Arquitectura y orquestación — Evaluación Final Transversal
 
-La EP3 conserva el agente de la EP2, pero desacopla la solución de la API de Mistral y agrega una capa transversal de observabilidad.
+La versión final del agente corresponde a `v5_router_semantico_eft`. Conserva la base funcional y de observabilidad de EP3, pero incorpora un **router semántico híbrido** para mejorar la generalización frente a paráfrasis y consultas no alineadas con vocabulario literal.
 
 ## Componentes principales
 
-- LangGraph StateGraph: orquestación.
-- Fast-paths determinísticos: intenciones inequívocas.
-- LLM local de respaldo: Qwen/Qwen2.5-1.5B-Instruct.
-- Embeddings locales: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
-- FAISS: recuperación semántica.
-- Tools: lectura, validación, escritura y memoria.
-- Memoria de corto y largo plazo.
-- Persistencia de tarea pendiente.
-- Observabilidad: eventos, métricas, trazas, recursos, seguridad, SLO y dashboard.
+- **LangGraph StateGraph:** orquestación del flujo.
+- **Guardrails críticos:** reglas determinísticas para seguridad, privacidad y restricciones de negocio.
+- **Router semántico v5:** clasificación por similitud semántica mediante embeddings.
+- **LLM local de respaldo:** `Qwen/Qwen2.5-1.5B-Instruct`.
+- **Embeddings locales:** `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`.
+- **FAISS:** recuperación semántica de documentos y memoria.
+- **Tools:** lectura, validación, escritura y memoria.
+- **Memoria:** corto plazo, largo plazo persistente y tarea pendiente.
+- **Observabilidad:** eventos, métricas, trazas, recursos, seguridad, SLO y dashboard.
 
-## Flujo
+## Flujo final
 
-    Usuario
-      |
-      v
-    Preparar contexto
-      |
-      v
-    Router
-      |--------------------------|
-      | inequívoca               | ambigua
-      v                          v
-    Fast-path                  Qwen local
-      |                          |
-      |------------|-------------|
-                   v
-                 Tools
-      |------------|------------|
-      v            v            v
-    RAG/FAISS   Operativos    Memoria
-      |            |            |
-      |------------|------------|
-                   v
-                Respuesta
-                   |
-                   v
-              Observabilidad
-      |------------|------------|
-      v            v            v
-    eventos      métricas      trazas
-    JSONL          SLO        trace_id
-                   |
-                   v
-             Dashboard/seguridad
+```text
+Usuario
+  |
+  v
+Guardrails críticos
+  |
+  v
+Router semántico v5
+  |------------------------------|
+  | alta confianza               | confianza insuficiente
+  v                              v
+Intención/Tool semántica       Qwen local
+  |                              |
+  |--------------|---------------|
+                 v
+             LangGraph
+                 |
+      |----------|----------|
+      v          v          v
+    Tools      RAG/FAISS   Memoria
+      |          |          |
+      |----------|----------|
+                 v
+              Respuesta
+                 |
+                 v
+           Observabilidad
+       eventos · métricas · trazas
+                 |
+                 v
+      Dashboard · SLO · seguridad
+```
 
-## Observabilidad
+## Router semántico
 
-Cada turno recibe un trace_id y cada ejecución completa un run_id.
+El router semántico fue incorporado a partir del hallazgo de EP3: E11 obtuvo 0/5 en v4.2 cuando las consultas salieron de los patrones lingüísticos conocidos.
 
-Se registran nodo, escenario, latencia, estado, tokens, errores, Tools, CPU, memoria, revisión humana y replanificación.
+La versión final usa:
+
+- `SEMANTIC_SCORE_MIN = 0.52`
+- `SEMANTIC_MARGIN_MIN = 0.04`
+
+Los prototipos, umbrales y guardrails se congelaron antes de ejecutar E12.
+
+El router no reemplaza los controles críticos. Las restricciones de privacidad, prompt injection, datos clínicos, operativos cerrados y escrituras sensibles siguen utilizando reglas explícitas.
 
 ## RAG
 
-- chunk_size = 450
-- chunk_overlap = 80
-- embeddings locales de 384 dimensiones
-- FAISS IndexFlatIP con normalización L2
-- umbral del corpus = 0.50
+- `chunk_size = 450`
+- `chunk_overlap = 80`
+- embeddings de 384 dimensiones
+- FAISS `IndexFlatIP`
+- normalización L2
+- umbral de corpus = 0.50
+- 6 procedimientos internos simulados
+- 2 fuentes normativas públicas
 
-El umbral fue recalibrado con consultas pertinentes e irrelevantes.
+El umbral fue validado con consultas positivas y negativas.
+
+## Herramientas
+
+| Tipo | Herramientas |
+|---|---|
+| Consulta | buscar_procedimientos, buscar_normativa, consultar_operativo, listar_operativos |
+| Validación | validar_requisitos |
+| Gestión | crear_operativo, programar_operativo, actualizar_operativo, registrar_incidencia |
+| Memoria | recordar, guardar_nota |
+
+## Memoria y continuidad
+
+La memoria de largo plazo se mantiene en FAISS persistente y solo se consulta mediante la Tool `recordar`. El estado de tarea permite pausar gestiones con datos faltantes y retomarlas posteriormente.
+
+## Observabilidad
+
+Cada turno recibe un `trace_id` y cada ejecución un `run_id`.
+
+Se registran:
+
+- nodo;
+- escenario;
+- latencia;
+- estado;
+- tokens;
+- Tools;
+- errores;
+- CPU;
+- memoria;
+- revisión humana;
+- replanificación;
+- ruta semántica;
+- score y margen de confianza.
+
+## Validación final
+
+La metodología separa tres conjuntos:
+
+1. **E1–E10:** regresión estable, 46/46 en v5.
+2. **E11:** benchmark diagnóstico conocido; pasa de 0/5 en v4.2 a 5/5 en v5.
+3. **E12:** holdout final independiente, definido después de congelar v5; resultado 4/8.
+
+E12 no se utiliza para reajustar la versión final.
 
 ## Seguridad
 
-- separación INT-* / OP-*;
-- control de PII;
 - sanitización de logs;
-- rechazo de consultas clínicas;
-- guardrails de escritura;
-- bloqueo de operativos finalizados;
-- pruebas de prompt injection;
+- detección de PII;
+- prevención de persistencia de datos clínicos;
+- rechazo de consultas clínicas fuera de alcance;
+- protección frente a prompt injection;
+- bloqueo de modificaciones sobre operativos finalizados;
 - canarios de privacidad;
 - revisión humana.
 
-## Iteraciones
+## Evolución
 
-- v3_hardening_local: primera versión completamente local.
-- v4_local_optimizada: fast-paths y mejoras de parsing.
-- v4_1_limpieza_final: variantes lingüísticas y limpieza de auditoría.
-
-La batería E1–E10 se mantuvo constante.
+- `v3_hardening_local`: primera versión local.
+- `v4_local_optimizada`: parsing robusto y fast-paths.
+- `v4_1_limpieza_final`: cierre de variantes residuales.
+- `v4_2_validacion_holdout`: E11 revela falla de generalización.
+- `v5_router_semantico_eft`: router semántico, E11 5/5 y E12 final 4/8.
